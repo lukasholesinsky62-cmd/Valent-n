@@ -1,13 +1,16 @@
 const canvas = document.getElementById('galaxyCanvas');
 const ctx = canvas.getContext('2d');
 const nextBtn = document.getElementById('next-btn');
+const overlay = document.querySelector('.overlay');
 const mainTitle = document.getElementById('main-title');
 const romanticText = document.getElementById('romantic-text');
 const photoContainer = document.getElementById('photo-container');
 const lovePhoto = document.getElementById('love-photo');
+const muteBtn = document.getElementById('mute-btn');
+const bgMusic = document.getElementById('bg-music');
 
 let width, height, stars;
-const starCount = 400;
+const starCount = 600;
 
 const messages = [
     {
@@ -33,6 +36,7 @@ const messages = [
 ];
 
 let currentMessageIndex = 0;
+let sceneZoom = 1;
 
 class Star {
     constructor() {
@@ -42,19 +46,24 @@ class Star {
     reset() {
         this.x = Math.random() * width;
         this.y = Math.random() * height;
-        this.size = Math.random() * 2;
-        this.speed = Math.random() * 0.5 + 0.1;
+        this.size = Math.random() * 1.5;
+        this.speed = Math.random() * 0.3 + 0.05;
         this.opacity = Math.random();
+        this.twinkle = Math.random() * 0.05;
         this.color = this.getRandomColor();
+        this.depth = Math.random() * 2 + 1; // For parallax
     }
 
     getRandomColor() {
-        const colors = ['#fff', '#ffd7e9', '#ff4d6d', '#fff0f3'];
+        const colors = ['#fff', '#ffd7e9', '#ff4d6d', '#fff0f3', '#7b2cbf'];
         return colors[Math.floor(Math.random() * colors.length)];
     }
 
     update() {
-        this.y += this.speed;
+        this.y += this.speed * sceneZoom;
+        this.opacity += this.twinkle;
+        if (this.opacity > 1 || this.opacity < 0.2) this.twinkle *= -1;
+
         if (this.y > height) {
             this.y = 0;
             this.x = Math.random() * width;
@@ -62,10 +71,13 @@ class Star {
     }
 
     draw() {
+        const x = (this.x - width / 2) * (this.depth * sceneZoom / 2) + width / 2;
+        const y = (this.y - height / 2) * (this.depth * sceneZoom / 2) + height / 2;
+
         ctx.fillStyle = this.color;
         ctx.globalAlpha = this.opacity;
         ctx.beginPath();
-        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.arc(x, y, this.size * sceneZoom, 0, Math.PI * 2);
         ctx.fill();
     }
 }
@@ -80,14 +92,18 @@ function initGalaxy() {
 }
 
 function animate() {
-    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = 'rgba(5, 5, 5, 0.2)'; // Motion blur effect
+    ctx.fillRect(0, 0, width, height);
+
     stars.forEach(star => {
         star.update();
         star.draw();
     });
 
-    // Draw Heart Constellation in center
     drawHeartConstellation();
+
+    // Smoothly return zoom to normal if it was boosted
+    if (sceneZoom > 1) sceneZoom -= 0.01;
 
     requestAnimationFrame(animate);
 }
@@ -95,14 +111,14 @@ function animate() {
 function drawHeartConstellation() {
     const centerX = width / 2;
     const centerY = height / 2;
-    const size = Math.min(width, height) * 0.05;
+    const size = (Math.min(width, height) * 0.06) * sceneZoom;
 
     ctx.strokeStyle = '#ff4d6d';
-    ctx.lineWidth = 1;
-    ctx.globalAlpha = 0.2 + Math.sin(Date.now() * 0.002) * 0.1;
+    ctx.lineWidth = 2 * sceneZoom;
+    ctx.globalAlpha = (0.3 + Math.sin(Date.now() * 0.002) * 0.1) / sceneZoom;
 
     ctx.beginPath();
-    for (let t = 0; t <= Math.PI * 2; t += 0.1) {
+    for (let t = 0; t <= Math.PI * 2; t += 0.05) {
         const x = centerX + 16 * Math.pow(Math.sin(t), 3) * size / 10;
         const y = centerY - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * size / 10;
         if (t === 0) ctx.moveTo(x, y);
@@ -110,6 +126,12 @@ function drawHeartConstellation() {
     }
     ctx.closePath();
     ctx.stroke();
+
+    // Glow effect for heart
+    ctx.shadowBlur = 15 * sceneZoom;
+    ctx.shadowColor = '#ff4d6d';
+    ctx.stroke();
+    ctx.shadowBlur = 0;
 }
 
 function createHeartParticle(x, y) {
@@ -118,57 +140,79 @@ function createHeartParticle(x, y) {
     heart.className = 'heart-particle';
     heart.style.left = x + 'px';
     heart.style.top = y + 'px';
-    heart.style.fontSize = Math.random() * 20 + 10 + 'px';
+
+    // Random direction for animation
+    const tx = (Math.random() - 0.5) * 200;
+    const ty = -Math.random() * 200 - 50;
+    const tr = (Math.random() - 0.5) * 90;
+
+    heart.style.setProperty('--tx', `${tx}px`);
+    heart.style.setProperty('--ty', `${ty}px`);
+    heart.style.setProperty('--tr', `${tr}deg`);
+
     document.body.appendChild(heart);
 
-    setTimeout(() => {
-        heart.remove();
-    }, 3000);
+    setTimeout(() => heart.remove(), 2000);
 }
 
-window.addEventListener('resize', initGalaxy);
-
 document.addEventListener('click', (e) => {
-    createHeartParticle(e.clientX, e.clientY);
+    if (e.target.tagName !== 'BUTTON') {
+        createHeartParticle(e.clientX, e.clientY);
+    }
 });
 
 nextBtn.addEventListener('click', () => {
-    currentMessageIndex++;
-    if (currentMessageIndex >= messages.length) {
-        currentMessageIndex = 0;
+    // Start music on first interaction (browser policy)
+    if (bgMusic.paused && muteBtn.innerText === '🎵') {
+        bgMusic.play();
     }
 
+    sceneZoom = 3; // Boost speed/zoom for transition
+    currentMessageIndex = (currentMessageIndex + 1) % messages.length;
     updateContent();
 });
 
-function updateContent() {
-    const msg = messages[currentMessageIndex];
+muteBtn.addEventListener('click', () => {
+    if (bgMusic.paused) {
+        bgMusic.play();
+        muteBtn.innerText = '🎵';
+    } else {
+        bgMusic.pause();
+        muteBtn.innerText = '🔇';
+    }
+});
 
-    mainTitle.style.opacity = 0;
-    romanticText.style.opacity = 0;
-    photoContainer.style.opacity = 0;
+function updateContent() {
+    overlay.classList.remove('visible');
 
     setTimeout(() => {
+        const msg = messages[currentMessageIndex];
         mainTitle.innerText = msg.title;
         romanticText.innerText = msg.text;
         lovePhoto.src = msg.photo;
 
-        mainTitle.style.opacity = 1;
-        romanticText.style.opacity = 1;
-
         if (currentMessageIndex > 0) {
             photoContainer.classList.remove('hidden');
-            setTimeout(() => photoContainer.style.opacity = 1, 100);
         } else {
             photoContainer.classList.add('hidden');
         }
-    }, 500);
+
+        setTimeout(() => {
+            overlay.classList.add('visible');
+        }, 100);
+    }, 800);
 }
 
 initGalaxy();
 animate();
+window.addEventListener('resize', initGalaxy);
 
-// Initial message reveal
+// Start with first message
+const initialMsg = messages[0];
+mainTitle.innerText = initialMsg.title;
+romanticText.innerText = initialMsg.text;
+lovePhoto.src = initialMsg.photo;
+
 setTimeout(() => {
-    updateContent();
+    overlay.classList.add('visible');
 }, 500);
