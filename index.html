@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Naše Galaxie Lásky</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Montserrat:wght@300;400&display=swap" rel="stylesheet">
+</head>
+<body>
+    <canvas id="galaxyCanvas"></canvas>
+
+    <div class="overlay">
+        <div id="message-container">
+            <h1 id="main-title"></h1>
+            <p id="romantic-text"></p>
+        </div>
+
+        <div id="photo-container" class="hidden">
+            <div class="photo-frame">
+                <img id="love-photo" src="https://images.unsplash.com/photo-1518199266791-739d6ff2c151?q=80&w=1000&auto=format&fit=crop" alt="Láska">
+            </div>
+        </div>
+
+        <button id="next-btn">Pokračovat v cestě</button>
+    </div>
+
+    <div class="audio-control">
+        <button id="mute-btn">🔇</button>
+        <audio id="bg-music" loop>
+            <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+        </audio>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
